@@ -1,0 +1,2383 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+  <title>Class SixC · SDN Lagoa 01 · Ultimate Galaxy</title>
+  
+  <!-- Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  
+  <!-- Three.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --primary: #2563eb;
+      --primary-light: #3b82f6;
+      --primary-dark: #1d4ed8;
+      --azka: #2563eb;
+      --azka-dark: #1d4ed8;
+      --text: #ffffff;
+      --text-dim: rgba(255,255,255,0.8);
+      --bg-glass: rgba(10, 10, 30, 0.7);
+      --border-glass: rgba(255,255,255,0.15);
+      --sidebar-width: 280px;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --info: #3b82f6;
+      --gold: #FFD700;
+      --silver: #C0C0C0;
+      --bronze: #CD7F32;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #000;
+      color: var(--text);
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    #galaxy-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: -1;
+      display: block;
+      pointer-events: none;
+    }
+
+    #loading-screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: #0a0a1a;
+      z-index: 10000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 1s;
+    }
+
+    #loading-screen.fade-out {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .loading-3d {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    .loading-content {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      background: rgba(0,0,0,0.6);
+      backdrop-filter: blur(10px);
+      padding: 2rem 3rem;
+      border-radius: 60px;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    .loading-content h1 {
+      font-size: 3rem;
+      background: linear-gradient(135deg, #fff, #a5b4fc, #2563eb);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .progress-bar {
+      width: 300px;
+      height: 8px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 10px;
+      margin: 1.5rem 0;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--azka));
+      transition: width 0.3s;
+    }
+
+    .hamburger {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      width: 50px;
+      height: 50px;
+      background: var(--bg-glass);
+      backdrop-filter: blur(10px);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      z-index: 1000;
+      border: 1px solid var(--border-glass);
+    }
+
+    .hamburger span {
+      width: 24px;
+      height: 2px;
+      background: white;
+      transition: 0.2s;
+    }
+
+    .hamburger.active span:nth-child(1) {
+      transform: rotate(45deg) translate(6px, 6px);
+    }
+
+    .hamburger.active span:nth-child(2) {
+      opacity: 0;
+    }
+
+    .hamburger.active span:nth-child(3) {
+      transform: rotate(-45deg) translate(6px, -6px);
+    }
+
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: calc(-1 * var(--sidebar-width));
+      width: var(--sidebar-width);
+      height: 100vh;
+      background: var(--bg-glass);
+      backdrop-filter: blur(20px);
+      z-index: 999;
+      transition: left 0.3s;
+      border-right: 1px solid var(--border-glass);
+      overflow-y: auto;
+    }
+
+    .sidebar.open {
+      left: 0;
+    }
+
+    .sidebar-header {
+      padding: 2rem 1.5rem;
+      border-bottom: 1px solid var(--border-glass);
+    }
+
+    .sidebar-header h2 {
+      color: var(--azka);
+      font-size: 1.8rem;
+    }
+
+    .sidebar-header p {
+      color: var(--text-dim);
+      font-style: italic;
+    }
+
+    .sidebar-nav ul {
+      list-style: none;
+      padding: 1rem 0;
+    }
+
+    .sidebar-nav a {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.8rem 1.5rem;
+      color: var(--text-dim);
+      text-decoration: none;
+      border-left: 3px solid transparent;
+    }
+
+    .sidebar-nav a:hover {
+      background: rgba(255,255,255,0.05);
+      color: white;
+    }
+
+    .sidebar-nav i {
+      width: 24px;
+      color: var(--primary-light);
+    }
+
+    .azka-panel {
+      margin-top: 2rem;
+      border-top: 2px solid var(--azka);
+      padding: 1.5rem;
+      background: rgba(37,99,235,0.1);
+    }
+
+    .azka-panel h3 {
+      color: var(--azka);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .azka-panel select,
+    .azka-panel input,
+    .azka-panel textarea {
+      width: 100%;
+      padding: 0.8rem;
+      margin-bottom: 0.8rem;
+      background: rgba(0,0,0,0.5);
+      border: 1px solid var(--azka);
+      border-radius: 12px;
+      color: white;
+    }
+
+    .azka-panel button {
+      width: 100%;
+      padding: 0.8rem;
+      background: var(--azka);
+      border: none;
+      border-radius: 12px;
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 0.5rem;
+    }
+
+    .azka-panel button.danger {
+      background: #dc3545;
+    }
+
+    .azka-badge {
+      background: var(--azka);
+      color: white;
+      font-size: 0.7rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 40px;
+      margin-left: 0.5rem;
+    }
+
+    .overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(5px);
+      z-index: 998;
+      opacity: 0;
+      visibility: hidden;
+      transition: 0.2s;
+    }
+
+    .overlay.active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    section {
+      padding: 4rem 1rem;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .section-title {
+      text-align: center;
+      margin-bottom: 3rem;
+    }
+
+    .section-title h2 {
+      font-size: 2.8rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #fff, #a5b4fc, var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.5rem;
+    }
+
+    .section-title p {
+      color: var(--text-dim);
+      font-size: 1.2rem;
+      font-style: italic;
+    }
+
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .hero h1 {
+      font-size: clamp(3rem, 10vw, 6rem);
+      font-weight: 800;
+      background: linear-gradient(135deg, #fff, #a5b4fc, var(--gold));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 1rem;
+    }
+
+    .hero-sub {
+      font-size: 1.5rem;
+      color: var(--text-dim);
+      font-style: italic;
+    }
+
+    .countdown-message {
+      margin-top: 2rem;
+      padding: 1.5rem;
+      background: rgba(0,0,0,0.3);
+      border-radius: 60px;
+      min-height: 100px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .typewriter {
+      font-size: 1.3rem;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      border-right: 3px solid var(--azka);
+      animation: typing 3.5s steps(40, end), blink-caret 0.75s step-end infinite;
+    }
+
+    @keyframes typing {
+      from { width: 0; }
+      to { width: 100%; }
+    }
+
+    @keyframes blink-caret {
+      from, to { border-color: transparent; }
+      50% { border-color: var(--azka); }
+    }
+
+    .marquee {
+      background: var(--bg-glass);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border-glass);
+      border-bottom: 1px solid var(--border-glass);
+      padding: 0.8rem 0;
+      overflow: hidden;
+    }
+
+    .marquee-content {
+      display: flex;
+      gap: 2rem;
+      white-space: nowrap;
+      animation: scroll 30s linear infinite;
+    }
+
+    @keyframes scroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    .glass-card {
+      background: var(--bg-glass);
+      backdrop-filter: blur(10px);
+      border-radius: 24px;
+      padding: 2rem;
+      border: 1px solid var(--border-glass);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1.5rem;
+    }
+
+    /* ORGANIZATION CARDS */
+    .org-card {
+      background: linear-gradient(135deg, rgba(37,99,235,0.1), rgba(0,0,0,0.3));
+      border-radius: 20px;
+      padding: 1.5rem;
+      border-left: 4px solid var(--primary);
+      transition: 0.3s;
+    }
+
+    .org-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 10px 30px rgba(37,99,235,0.3);
+    }
+
+    .org-card h3 {
+      color: var(--primary-light);
+      font-size: 1.5rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .org-card .jabatan {
+      color: var(--gold);
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    .org-card .nama {
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin: 0.5rem 0;
+    }
+
+    .org-card .slogan {
+      color: var(--text-dim);
+      font-style: italic;
+      border-top: 1px dashed var(--border-glass);
+      padding-top: 0.5rem;
+    }
+
+    /* TIM KEAMANAN */
+    .security-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .security-card {
+      background: rgba(0,0,0,0.3);
+      border-radius: 16px;
+      padding: 1.5rem;
+      text-align: center;
+      border: 2px solid var(--primary);
+    }
+
+    .security-card i {
+      font-size: 2.5rem;
+      color: var(--primary);
+      margin-bottom: 0.5rem;
+    }
+
+    .security-card .nama {
+      font-size: 1.2rem;
+      font-weight: 600;
+    }
+
+    /* EKSTRAKURIKULER */
+    .ekskul-card {
+      background: linear-gradient(135deg, rgba(0,0,0,0.4), rgba(37,99,235,0.2));
+      border-radius: 20px;
+      padding: 1.5rem;
+      border: 1px solid var(--border-glass);
+    }
+
+    .ekskul-header {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .ekskul-header i {
+      font-size: 2rem;
+      color: var(--gold);
+    }
+
+    .ekskul-header h3 {
+      font-size: 1.5rem;
+      color: var(--primary-light);
+    }
+
+    .ekskul-motto {
+      color: var(--text-dim);
+      font-style: italic;
+      margin-bottom: 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px dashed var(--border-glass);
+    }
+
+    .ekskul-member {
+      background: rgba(255,255,255,0.05);
+      border-radius: 12px;
+      padding: 1rem;
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .ekskul-member i {
+      color: var(--gold);
+    }
+
+    .ekskul-ascii {
+      font-family: monospace;
+      white-space: pre;
+      color: var(--primary-light);
+      margin: 1rem 0;
+    }
+
+    /* KEUNGGULAN */
+    .unggulan-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1rem;
+    }
+
+    .unggulan-item {
+      background: rgba(0,0,0,0.3);
+      border-radius: 16px;
+      padding: 1.5rem;
+      text-align: center;
+    }
+
+    .unggulan-item .aspek {
+      color: var(--gold);
+      font-size: 1.2rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+    }
+
+    .unggulan-item .nilai {
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+
+    /* MOMEN KENANGAN */
+    .momen-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .momen-card {
+      background: rgba(0,0,0,0.3);
+      border-radius: 20px;
+      padding: 1.5rem;
+      border: 1px solid var(--border-glass);
+      transition: 0.3s;
+    }
+
+    .momen-card:hover {
+      transform: scale(1.02);
+      border-color: var(--gold);
+    }
+
+    .momen-icon {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+    }
+
+    .momen-title {
+      font-size: 1.3rem;
+      font-weight: 600;
+      color: var(--primary-light);
+    }
+
+    .momen-lokasi {
+      color: var(--text-dim);
+      margin: 0.5rem 0;
+    }
+
+    .momen-quote {
+      font-style: italic;
+      color: var(--gold);
+    }
+
+    /* TESTIMONI */
+    .testimoni-card {
+      background: rgba(255,255,255,0.05);
+      border-radius: 16px;
+      padding: 1.5rem;
+      margin-bottom: 1rem;
+      border-left: 4px solid var(--gold);
+    }
+
+    .testimoni-text {
+      font-size: 1.1rem;
+      font-style: italic;
+      margin-bottom: 0.5rem;
+    }
+
+    .testimoni-author {
+      color: var(--primary-light);
+      font-weight: 600;
+    }
+
+    /* MEMORI GALLERY */
+    .memory-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-top: 1rem;
+    }
+
+    .memory-item {
+      background: rgba(255,255,255,0.05);
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      aspect-ratio: 1;
+      position: relative;
+    }
+
+    .memory-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .memory-upload {
+      background: rgba(255,255,255,0.05);
+      border: 2px dashed var(--border-glass);
+      border-radius: 12px;
+      padding: 2rem;
+      text-align: center;
+      cursor: pointer;
+      margin-top: 1rem;
+    }
+
+    .memory-upload input {
+      display: none;
+    }
+
+    /* RAPOR TABLE */
+    .rapor-table {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1000px;
+    }
+
+    th, td {
+      padding: 0.8rem 0.5rem;
+      border-bottom: 1px solid var(--border-glass);
+      text-align: center;
+    }
+
+    th {
+      background: rgba(37,99,235,0.2);
+    }
+
+    .nilai-input {
+      width: 70px;
+      padding: 0.3rem;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid var(--border-glass);
+      border-radius: 6px;
+      color: white;
+      text-align: center;
+    }
+
+    .search-box {
+      width: 100%;
+      padding: 0.8rem;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border-glass);
+      border-radius: 12px;
+      color: white;
+      margin-bottom: 1rem;
+    }
+
+    .nilai-editor {
+      background: rgba(0,0,0,0.3);
+      border-radius: 20px;
+      padding: 1.5rem;
+      margin-top: 1rem;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: white;
+      border: none;
+      padding: 1rem 2rem;
+      border-radius: 60px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-wa {
+      background: #25D366;
+      color: white;
+      border: none;
+      padding: 0.8rem 1.5rem;
+      border-radius: 60px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .scroll-top {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 50px;
+      height: 50px;
+      background: var(--primary);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0;
+      visibility: hidden;
+      transition: 0.2s;
+      z-index: 99;
+    }
+
+    .scroll-top.visible {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .greeting {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: var(--bg-glass);
+      backdrop-filter: blur(10px);
+      border: 1px solid var(--border-glass);
+      border-radius: 60px;
+      padding: 0.7rem 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      z-index: 99;
+    }
+
+    #visitor-page {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.95);
+      backdrop-filter: blur(20px);
+      z-index: 9000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .visitor-card {
+      background: var(--bg-glass);
+      border-radius: 32px;
+      padding: 2rem;
+      width: 100%;
+      max-width: 500px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .visitor-form input,
+    .visitor-form textarea {
+      width: 100%;
+      padding: 0.8rem;
+      margin-bottom: 0.8rem;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border-glass);
+      border-radius: 12px;
+      color: white;
+    }
+
+    .privacy-note {
+      background: rgba(0,0,0,0.3);
+      border-left: 4px solid var(--primary);
+      padding: 1rem;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      margin: 1rem 0;
+    }
+
+    @media (max-width: 768px) {
+      .section-title h2 { font-size: 2rem; }
+      .typewriter { font-size: 1rem; white-space: normal; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="galaxy-canvas"></canvas>
+
+  <div id="loading-screen">
+    <canvas id="loading-canvas" class="loading-3d"></canvas>
+    <div class="loading-content">
+      <h1>CLASS SIXC</h1>
+      <p>SDN LAGOA 01</p>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+      <div id="loading-status">Menyiapkan Galaxy...</div>
+    </div>
+  </div>
+
+  <div id="visitor-page">
+    <div class="visitor-card">
+      <div style="text-align: center; margin-bottom: 1.5rem;">
+        <i class="fas fa-graduation-cap" style="font-size: 3rem; color: var(--primary);"></i>
+        <h2>Selamat Datang di Class SixC</h2>
+        <p style="color: var(--gold); font-style: italic;">"Masa Depan Digital, Kenangan Abadi!"</p>
+      </div>
+      
+      <div class="visitor-form">
+        <input type="text" id="visitor-nama" placeholder="Nama Lengkap *" required>
+        <input type="number" id="visitor-umur" placeholder="Umur">
+        <input type="date" id="visitor-tgl-lahir">
+        <input type="text" id="visitor-kota" placeholder="Asal Kota">
+        <input type="text" id="visitor-sekolah" placeholder="Nama Sekolah">
+        <input type="text" id="visitor-hobi" placeholder="Hobi">
+        <input type="text" id="visitor-cita" placeholder="Cita-cita">
+        <textarea id="visitor-pesan" placeholder="Pesan atau Kesan" rows="2"></textarea>
+      </div>
+      
+      <div class="privacy-note">
+        <i class="fas fa-shield-alt"></i> Data diri anda akan kami jaga. Jika nama sudah terdaftar, data lama akan digunakan.
+      </div>
+      
+      <button class="btn-primary" id="enter-class" style="width:100%;">Masuk Kelas</button>
+      <div id="greeting-message" style="margin-top:1rem; text-align:center;"></div>
+    </div>
+  </div>
+
+  <div id="main-website" style="display: none;">
+    <div class="hamburger" id="hamburger">
+      <span></span>
+      <span></span>
+      <span></span>
+    </div>
+
+    <div class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <h2>Class SixC</h2>
+        <p>"Solid, Kompak, Berprestasi!"</p>
+      </div>
+      
+      <nav class="sidebar-nav">
+        <ul>
+          <li><a href="#home"><i class="fas fa-home"></i> Home</a></li>
+          <li><a href="#organisasi"><i class="fas fa-sitemap"></i> Organisasi</a></li>
+          <li><a href="#ekskul"><i class="fas fa-futbol"></i> Ekstrakurikuler</a></li>
+          <li><a href="#keunggulan"><i class="fas fa-star"></i> Keunggulan</a></li>
+          <li><a href="#momen"><i class="fas fa-images"></i> Momen Kenangan</a></li>
+          <li><a href="#testimoni"><i class="fas fa-comment"></i> Testimoni</a></li>
+          <li><a href="#memori"><i class="fas fa-camera"></i> Galeri Kenangan</a></li>
+          <li><a href="#rapor"><i class="fas fa-chart-line"></i> Rapor Digital</a></li>
+          <li><a href="#nilai"><i class="fas fa-star"></i> Nilai Siswa</a></li>
+          <li><a href="#absensi"><i class="fas fa-clipboard-list"></i> Absensi</a></li>
+          <li><a href="#pengumuman"><i class="fas fa-bullhorn"></i> Pengumuman</a></li>
+          <li><a href="#countdown"><i class="fas fa-hourglass-half"></i> Countdown</a></li>
+          <li><a href="#pengunjung"><i class="fas fa-users"></i> Pengunjung</a></li>
+          <li><a href="#quiz"><i class="fas fa-question-circle"></i> Quiz</a></li>
+          <li><a href="#game"><i class="fas fa-gamepad"></i> Game</a></li>
+        </ul>
+      </nav>
+
+      <div class="azka-panel" id="azka-panel" style="display: none;">
+        <h3><i class="fas fa-crown"></i> Azka Admin Panel</h3>
+        <select id="azka-fitur-select">
+          <option value="organisasi">Organisasi Kelas</option>
+          <option value="ekskul">Ekstrakurikuler</option>
+          <option value="keamanan">Tim Keamanan</option>
+          <option value="momen">Momen Kenangan</option>
+          <option value="testimoni">Testimoni</option>
+          <option value="semangat">Pesan Semangat</option>
+        </select>
+
+        <div id="azka-editor">
+          <textarea id="azka-textarea" rows="4" placeholder="Edit teks di sini..."></textarea>
+          <button id="azka-update">✏️ Update</button>
+          <button id="azka-add">➕ Tambah</button>
+          <button id="azka-delete" class="danger">🗑️ Hapus</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay" id="overlay"></div>
+
+    <!-- HERO SECTION -->
+    <section id="home" class="hero">
+      <div>
+        <h1>CLASS SIXC</h1>
+        <p class="hero-sub">SDN Lagoa 01 – Jakarta Utara</p>
+        <p style="color: var(--gold); font-size: 1.3rem; margin-top: 1rem;">"Masa Depan Digital, Kenangan Abadi!"</p>
+        <div id="typewriter" style="margin-top: 2rem;"></div>
+      </div>
+    </section>
+
+    <!-- MARQUEE -->
+    <div class="marquee">
+      <div class="marquee-content">
+        <span>✨ Class SixC: Masa Depan Digital, Kenangan Abadi! ✨</span>
+        <span>🏆 Solid, Kompak, Berprestasi! 🏆</span>
+        <span>👥 30 Siswa • 1 Keluarga • 50+ Fitur 👥</span>
+        <span>🌌 Countdown Kelulusan: 02 Juni 2026 🌌</span>
+      </div>
+    </div>
+
+    <!-- ORGANISASI KELAS -->
+    <section id="organisasi">
+      <div class="section-title">
+        <h2>🏆 ORGANISASI KELAS SIXC</h2>
+        <p>"Solid, Kompak, Berprestasi!"</p>
+      </div>
+
+      <div class="grid" id="organisasi-container">
+        <!-- Akan diisi JavaScript -->
+      </div>
+
+      <!-- TIM KEAMANAN -->
+      <div style="margin-top: 3rem;">
+        <h3 style="text-align: center; color: var(--primary-light); font-size: 2rem; margin-bottom: 1rem;">🛡️ TIM KEAMANAN SIXC</h3>
+        <p style="text-align: center; color: var(--text-dim); margin-bottom: 2rem;">"Pelajar Tangguh - Menjaga ketertiban dengan senyuman"</p>
+        <div class="security-grid" id="keamanan-container"></div>
+      </div>
+    </section>
+
+    <!-- EKSTRAKURIKULER -->
+    <section id="ekskul">
+      <div class="section-title">
+        <h2>⚡ EKSTRAKURIKULER SIXC</h2>
+        <p>"Bakat dan Prestasi Tanpa Batas!"</p>
+      </div>
+
+      <div class="grid" id="ekskul-container">
+        <!-- Akan diisi JavaScript -->
+      </div>
+    </section>
+
+    <!-- KEUNGGULAN -->
+    <section id="keunggulan">
+      <div class="section-title">
+        <h2>🎯 KEUNGGULAN CLASS SIXC</h2>
+      </div>
+
+      <div class="unggulan-grid" id="keunggulan-container">
+        <!-- Akan diisi JavaScript -->
+      </div>
+    </section>
+
+    <!-- MOMEN KENANGAN -->
+    <section id="momen">
+      <div class="section-title">
+        <h2>📸 MOMEN KENANGAN SIXC</h2>
+      </div>
+
+      <div class="momen-grid" id="momen-container">
+        <!-- Akan diisi JavaScript -->
+      </div>
+    </section>
+
+    <!-- TESTIMONI -->
+    <section id="testimoni">
+      <div class="section-title">
+        <h2>💬 TESTIMONI ANGGOTA</h2>
+      </div>
+
+      <div class="glass-card" id="testimoni-container">
+        <!-- Akan diisi JavaScript -->
+      </div>
+    </section>
+
+    <!-- GALERI KENANGAN (UPLOAD FOTO) -->
+    <section id="memori">
+      <div class="section-title">
+        <h2>📷 GALERI KENANGAN SIXC</h2>
+        <p>Upload foto kenanganmu di sini (dari galeri)</p>
+      </div>
+
+      <div class="glass-card">
+        <div class="memory-grid" id="memory-grid"></div>
+        <div class="memory-upload">
+          <label for="memory-upload">
+            <i class="fas fa-cloud-upload-alt" style="font-size: 2rem;"></i>
+            <p>Klik untuk upload foto dari galeri</p>
+          </label>
+          <input type="file" id="memory-upload" accept="image/*" multiple style="display: none;">
+        </div>
+      </div>
+    </section>
+
+    <!-- RAPOR DIGITAL -->
+    <section id="rapor">
+      <div class="section-title">
+        <h2>📊 RAPOR DIGITAL</h2>
+        <p>Klik pada nilai untuk mengedit (hanya untuk siswa bersangkutan atau Azka)</p>
+      </div>
+
+      <div class="glass-card">
+        <input type="text" id="cari-rapor" class="search-box" placeholder="Cari siswa...">
+        <div class="rapor-table">
+          <table>
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Nama</th>
+                <th>UH</th>
+                <th>AS</th>
+                <th>TS</th>
+                <th>AS Akhir</th>
+                <th>TO 1</th>
+                <th>TO 2</th>
+                <th>GB</th>
+                <th>Rata</th>
+              </tr>
+            </thead>
+            <tbody id="rapor-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- NILAI SISWA (EDITOR) -->
+    <section id="nilai">
+      <div class="section-title">
+        <h2>✏️ EDIT NILAI SISWA</h2>
+        <p>Cari nama siswa untuk mengisi nilai</p>
+      </div>
+
+      <div class="glass-card">
+        <input type="text" id="cari-nilai" class="search-box" placeholder="Cari nama siswa...">
+        <div id="nilai-editor-container"></div>
+      </div>
+    </section>
+
+    <!-- ABSENSI -->
+    <section id="absensi">
+      <div class="section-title">
+        <h2>📋 ABSENSI HARIAN</h2>
+      </div>
+
+      <div class="glass-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+          <h3>Tanggal: <span id="tanggal-absensi"></span></h3>
+          <button id="kirim-absensi-wa" class="btn-wa">
+            <i class="fab fa-whatsapp"></i> Kirim Laporan
+          </button>
+        </div>
+        <div id="absensi-list" style="max-height: 400px; overflow-y: auto;"></div>
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin-top: 1rem;">
+          <div style="background: rgba(0,0,0,0.3); padding: 1rem; text-align: center;">
+            <div>Hadir</div>
+            <div style="font-size: 2rem; color: #10b981;" id="stat-hadir">0</div>
+          </div>
+          <div style="background: rgba(0,0,0,0.3); padding: 1rem; text-align: center;">
+            <div>Sakit</div>
+            <div style="font-size: 2rem; color: #f59e0b;" id="stat-sakit">0</div>
+          </div>
+          <div style="background: rgba(0,0,0,0.3); padding: 1rem; text-align: center;">
+            <div>Izin</div>
+            <div style="font-size: 2rem; color: #3b82f6;" id="stat-izin">0</div>
+          </div>
+          <div style="background: rgba(0,0,0,0.3); padding: 1rem; text-align: center;">
+            <div>Alpha</div>
+            <div style="font-size: 2rem; color: #ef4444;" id="stat-alpha">0</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PENGUMUMAN -->
+    <section id="pengumuman">
+      <div class="section-title">
+        <h2>📢 PAPAN PENGUMUMAN</h2>
+      </div>
+
+      <div class="glass-card">
+        <div id="announcement-board"></div>
+        <div id="announcement-form" style="display: none; margin-top: 1rem;">
+          <textarea id="announcement-text" placeholder="Tulis pengumuman..." rows="3" style="width: 100%; padding: 0.8rem; background: rgba(255,255,255,0.05); border: 1px solid var(--border-glass); border-radius: 12px; color: white;"></textarea>
+          <button id="announcement-submit" class="btn-primary" style="margin-top: 0.5rem;">Publikasikan</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- COUNTDOWN KELULUSAN -->
+    <section id="countdown">
+      <div class="section-title">
+        <h2>⏳ COUNTDOWN KELULUSAN</h2>
+        <p>02 Juni 2026</p>
+      </div>
+
+      <div class="glass-card">
+        <div style="display: flex; justify-content: center; gap: 1.5rem; flex-wrap: wrap;">
+          <div><span id="countdown-bulan" style="font-size: 3rem; color: var(--azka);">00</span><br>Bulan</div>
+          <div><span id="countdown-hari" style="font-size: 3rem; color: var(--azka);">00</span><br>Hari</div>
+          <div><span id="countdown-jam" style="font-size: 3rem; color: var(--azka);">00</span><br>Jam</div>
+          <div><span id="countdown-menit" style="font-size: 3rem; color: var(--azka);">00</span><br>Menit</div>
+          <div><span id="countdown-detik" style="font-size: 3rem; color: var(--azka);">00</span><br>Detik</div>
+        </div>
+        <div class="countdown-message">
+          <div class="typewriter" id="typewriter-countdown"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DATA PENGUNJUNG -->
+    <section id="pengunjung">
+      <div class="section-title">
+        <h2>👥 DATA PENGUNJUNG</h2>
+      </div>
+
+      <div class="glass-card">
+        <div class="grid" id="pengunjung-grid"></div>
+      </div>
+    </section>
+
+    <!-- QUIZ -->
+    <section id="quiz">
+      <div class="section-title">
+        <h2>❓ QUIZ HARIAN</h2>
+      </div>
+
+      <div class="glass-card">
+        <div id="quiz-soal" style="font-size: 1.3rem; margin-bottom: 1rem;"></div>
+        <div class="grid" style="grid-template-columns: repeat(2, 1fr);" id="quiz-options"></div>
+        <div style="text-align: center; font-size: 1.2rem; margin-top: 1rem;">Skor: <span id="quiz-score">0</span>/200</div>
+        <button id="quiz-next" class="btn-primary" style="margin-top: 1rem;">Soal Selanjutnya</button>
+      </div>
+    </section>
+
+    <!-- GAME RPS -->
+    <section id="game">
+      <div class="section-title">
+        <h2>✊ BATU GUNTING KERTAS</h2>
+      </div>
+
+      <div class="glass-card">
+        <div style="display: flex; justify-content: center; gap: 2rem; margin: 2rem 0;">
+          <div class="rps-choice" data-choice="batu" style="width: 80px; height: 80px; background: rgba(255,255,255,0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; cursor: pointer;">✊</div>
+          <div class="rps-choice" data-choice="gunting" style="width: 80px; height: 80px; background: rgba(255,255,255,0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; cursor: pointer;">✌️</div>
+          <div class="rps-choice" data-choice="kertas" style="width: 80px; height: 80px; background: rgba(255,255,255,0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 2.5rem; cursor: pointer;">✋</div>
+        </div>
+        <div id="rps-result" style="text-align: center; margin: 1rem 0;"></div>
+        <div style="display: flex; justify-content: center; gap: 2rem;">
+          <span>Player: <span id="rps-player">0</span></span>
+          <span>Komputer: <span id="rps-komputer">0</span></span>
+        </div>
+        <button id="rps-reset" class="btn-primary" style="margin-top: 1rem;">Reset</button>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer style="background: var(--bg-glass); backdrop-filter: blur(10px); border-top: 1px solid var(--border-glass); padding: 3rem 1rem; margin-top: 3rem;">
+      <div style="max-width: 1200px; margin: 0 auto; text-align: center;">
+        <h3 style="color: var(--gold); margin-bottom: 1rem;">Class SixC - SDN Lagoa 01</h3>
+        <p style="color: var(--text-dim);">"Masa Depan Digital, Kenangan Abadi!"</p>
+        <p style="color: var(--text-dim); margin-top: 2rem;">© 2025 Class SixC Digital System</p>
+      </div>
+    </footer>
+
+    <div class="scroll-top" id="scroll-top">
+      <i class="fas fa-arrow-up"></i>
+    </div>
+
+    <div class="greeting" id="greeting">
+      <i class="fas fa-hand-wave"></i> <span>Welcome!</span>
+    </div>
+  </div>
+    <script>
+    // ============================================
+    // 1. 3D GALAXY
+    // ============================================
+    function initGalaxy() {
+      const canvas = document.getElementById('galaxy-canvas');
+      if (!canvas) return;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x050510);
+
+      const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+      camera.position.set(0, 2, 20);
+
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      // BINTANG
+      const starsGeo = new THREE.BufferGeometry();
+      const starsPos = new Float32Array(6000 * 3);
+      for (let i = 0; i < 6000; i++) {
+        const r = 80 + Math.random() * 150;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos((Math.random() * 2) - 1);
+        starsPos[i*3] = r * Math.sin(phi) * Math.cos(theta);
+        starsPos[i*3+1] = r * Math.sin(phi) * Math.sin(theta) * 0.5;
+        starsPos[i*3+2] = r * Math.cos(phi);
+      }
+      starsGeo.setAttribute('position', new THREE.BufferAttribute(starsPos, 3));
+      const starsMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.25 });
+      const stars = new THREE.Points(starsGeo, starsMat);
+      scene.add(stars);
+
+      // NEBULA
+      const nebulaGeo = new THREE.BufferGeometry();
+      const nebulaPos = new Float32Array(2000 * 3);
+      for (let i = 0; i < 2000; i++) {
+        const r = 40 + Math.random() * 50;
+        const angle = Math.random() * Math.PI * 2;
+        const y = (Math.random() - 0.5) * 40;
+        nebulaPos[i*3] = Math.cos(angle) * r;
+        nebulaPos[i*3+1] = y;
+        nebulaPos[i*3+2] = Math.sin(angle) * r;
+      }
+      nebulaGeo.setAttribute('position', new THREE.BufferAttribute(nebulaPos, 3));
+      const nebulaMat = new THREE.PointsMaterial({ color: 0x3366ff, size: 1.2, transparent: true, opacity: 0.15 });
+      const nebula = new THREE.Points(nebulaGeo, nebulaMat);
+      scene.add(nebula);
+
+      // ASTEROID
+      const astGeo = new THREE.BufferGeometry();
+      const astPos = new Float32Array(3000 * 3);
+      for (let i = 0; i < 3000; i++) {
+        const r = 25 + Math.random() * 8;
+        const angle = Math.random() * Math.PI * 2;
+        const y = (Math.random() - 0.5) * 5;
+        astPos[i*3] = Math.cos(angle) * r;
+        astPos[i*3+1] = y;
+        astPos[i*3+2] = Math.sin(angle) * r;
+      }
+      astGeo.setAttribute('position', new THREE.BufferAttribute(astPos, 3));
+      const astMat = new THREE.PointsMaterial({ color: 0xaa8866, size: 0.2 });
+      const asteroids = new THREE.Points(astGeo, astMat);
+      scene.add(asteroids);
+
+      // METEOR
+      const meteorGeo = new THREE.BufferGeometry();
+      const meteorPos = new Float32Array(500 * 3);
+      for (let i = 0; i < 500; i++) {
+        const r = 60 + Math.random() * 100;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos((Math.random() * 2) - 1);
+        meteorPos[i*3] = r * Math.sin(phi) * Math.cos(theta);
+        meteorPos[i*3+1] = r * Math.sin(phi) * Math.sin(theta);
+        meteorPos[i*3+2] = r * Math.cos(phi);
+      }
+      meteorGeo.setAttribute('position', new THREE.BufferAttribute(meteorPos, 3));
+      const meteorMat = new THREE.PointsMaterial({ color: 0xffaa33, size: 0.4 });
+      const meteors = new THREE.Points(meteorGeo, meteorMat);
+      scene.add(meteors);
+
+      // KOMET
+      const cometGeo = new THREE.BufferGeometry();
+      const cometPos = new Float32Array(200 * 3);
+      for (let i = 0; i < 200; i++) {
+        const r = 40 + Math.random() * 80;
+        const angle = Math.random() * Math.PI * 2;
+        const y = (Math.random() - 0.5) * 30;
+        cometPos[i*3] = Math.cos(angle) * r;
+        cometPos[i*3+1] = y;
+        cometPos[i*3+2] = Math.sin(angle) * r;
+      }
+      cometGeo.setAttribute('position', new THREE.BufferAttribute(cometPos, 3));
+      const cometMat = new THREE.PointsMaterial({ color: 0x44aaff, size: 0.6 });
+      const comets = new THREE.Points(cometGeo, cometMat);
+      scene.add(comets);
+
+      // PLANET
+      const planets = [];
+      const colors = [0xff6633, 0x33cc99, 0xaa66cc, 0xffaa33, 0x6699ff];
+      for (let i = 0; i < 5; i++) {
+        const geo = new THREE.SphereGeometry(0.8 + i*0.3, 32, 32);
+        const mat = new THREE.MeshStandardMaterial({ color: colors[i], emissive: 0x222222 });
+        const planet = new THREE.Mesh(geo, mat);
+        const angle = (i / 5) * Math.PI * 2;
+        const dist = 12 + i * 3;
+        planet.position.x = Math.cos(angle) * dist;
+        planet.position.z = Math.sin(angle) * dist;
+        planet.position.y = Math.sin(angle * 2) * 2;
+        scene.add(planet);
+        planets.push({ mesh: planet, speed: 0.002 + i*0.001, angle, dist });
+      }
+
+      // MATAHARI
+      const sunGeo = new THREE.SphereGeometry(2.5, 64, 64);
+      const sunMat = new THREE.MeshStandardMaterial({ color: 0xffaa33, emissive: 0xff5500 });
+      const sun = new THREE.Mesh(sunGeo, sunMat);
+      sun.position.set(0, 0, -20);
+      scene.add(sun);
+
+      const light = new THREE.AmbientLight(0x404060);
+      scene.add(light);
+      const dirLight = new THREE.DirectionalLight(0xffeedd, 1);
+      dirLight.position.set(5, 10, 7);
+      scene.add(dirLight);
+
+      let time = 0;
+      function animate() {
+        requestAnimationFrame(animate);
+        time += 0.002;
+        
+        stars.rotation.y += 0.0002;
+        nebula.rotation.y += 0.0003;
+        asteroids.rotation.y += 0.0004;
+        meteors.rotation.y += 0.0005;
+        comets.rotation.y += 0.0006;
+        
+        planets.forEach(p => {
+          p.angle += p.speed;
+          p.mesh.position.x = Math.cos(p.angle) * p.dist;
+          p.mesh.position.z = Math.sin(p.angle) * p.dist;
+        });
+        
+        camera.position.x = Math.sin(time * 0.3) * 5;
+        camera.position.y = 2 + Math.sin(time * 0.5) * 1;
+        camera.position.z = 20 + Math.cos(time * 0.3) * 5;
+        camera.lookAt(0, 0, -5);
+        
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    }
+
+    // ============================================
+    // 2. LOADING SCREEN
+    // ============================================
+    function initLoadingScreen() {
+      const canvas = document.getElementById('loading-canvas');
+      if (!canvas) return;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0a0a1a);
+
+      const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+      camera.position.z = 15;
+
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(window.devicePixelRatio);
+
+      const starsGeo = new THREE.BufferGeometry();
+      const starsPos = new Float32Array(1000 * 3);
+      for (let i = 0; i < 1000; i++) {
+        starsPos[i*3] = (Math.random() - 0.5) * 100;
+        starsPos[i*3+1] = (Math.random() - 0.5) * 100;
+        starsPos[i*3+2] = (Math.random() - 0.5) * 100;
+      }
+      starsGeo.setAttribute('position', new THREE.BufferAttribute(starsPos, 3));
+      const starsMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.2 });
+      const stars = new THREE.Points(starsGeo, starsMat);
+      scene.add(stars);
+
+      const geo = new THREE.IcosahedronGeometry(2, 2);
+      const mat = new THREE.MeshPhongMaterial({ color: 0x2563eb, wireframe: true });
+      const mesh = new THREE.Mesh(geo, mat);
+      scene.add(mesh);
+
+      const light = new THREE.PointLight(0xffffff, 1, 30);
+      light.position.set(2, 3, 4);
+      scene.add(light);
+
+      function animate() {
+        requestAnimationFrame(animate);
+        mesh.rotation.x += 0.005;
+        mesh.rotation.y += 0.01;
+        stars.rotation.y += 0.001;
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    }
+
+    // ============================================
+    // 3. DATA DAN VARIABLES
+    // ============================================
+    const students = [
+      "AFRANS MAULANA JAYA", "ALMAIRA AZ ZAHRA", "AMYRA MAHYA FAUZIYYAH",
+      "ANGGUNI UHIBBUKI FILLAH", "AURELLIA NUR ZAHWA", "AURORA ZUVYINA AGISTRI",
+      "AZKA DHAVIN ADHIYASTHA", "FATHIA ERI AMEERA", "GHANI AL FAIQ",
+      "KEISYA SHAFIRA", "KHAIRUL AZZAM KUSUMA", "KHALIL WAHYU ATHARFAIZI",
+      "MARISA BILQIS ZAHRA", "MEYDINA ALICIA KIRANA", "MIRZA ALIFIANDRA",
+      "MOHAMAD RADITYA SIGIT", "MUHAMAD ZICO HENDRIADI", "MUHAMMAD ASYRAF AL ISYRAF",
+      "MUHAMMAD DELVIAN", "MUHAMMAD MANDALA ADIPUTRA", "NADHIRA ZIVA AZZAHRA",
+      "NAVISYAH ARIYANTI PUTRI", "NAZRIL DJUNAEDI", "NOVITA ANI DZAHRINI",
+      "QIARA SOFYAN ASY SYIFA", "RIKENZI ATTILARIQ KURNIAWAN", "SABATIAN ARANDYO MANIK",
+      "SABRINA BATRISYA NUR AMEERA", "SHAFWAN ARYA DZAKY", "VIOLA ELMARA"
+    ];
+
+    const announcementAuthors = [
+      'QIARA SOFYAN ASY SYIFA', 'AZKA DHAVIN ADHIYASTHA', 'KHAIRUL AZZAM KUSUMA',
+      'FATHIA ERI AMEERA', 'NAZRIL DJUNAEDI', 'MOHAMAD RADITYA SIGIT'
+    ];
+    
+    const azkaVariants = ['azka', 'zka', 'dapin', 'dhavin', 'adhiyastha'];
+    let isAzkaUser = false;
+    let chatUser = 'Explorer';
+    let currentUser = {};
+
+    // Data yang disimpan
+    let visitors = JSON.parse(localStorage.getItem('visitors') || '[]');
+    let nilaiSiswa = JSON.parse(localStorage.getItem('nilai_siswa') || '{}');
+    let announcements = JSON.parse(localStorage.getItem('announcements') || '[]');
+    let memories = JSON.parse(localStorage.getItem('memories') || '[]');
+    let polling = JSON.parse(localStorage.getItem('polling') || '{"thb":0,"krh":0,"ktm":0}');
+
+    // DATA ORGANISASI
+    const organisasiData = [
+      { jabatan: 'Wali Murid / Guru', nama: 'Ibu Astika Hutagalung', slogan: '"Rajin Pangkal Pandai"', icon: '👩‍🏫' },
+      { jabatan: 'Ketua Kelas', nama: 'Mandala', slogan: '"Pemimpin yang Menginspirasi"', icon: '👑' },
+      { jabatan: 'Wakil Ketua', nama: 'Azzam', slogan: '"Siap Siaga 24/7"', icon: '⚡' },
+      { jabatan: 'Bendahara', nama: 'Qiara', slogan: '"Teliti, Amanah, Cermat"', icon: '💰' },
+      { jabatan: 'Sekretaris', nama: 'Nazril', slogan: '"Catatan Rapi, Dokumen Lengkap"', icon: '📝' },
+      { jabatan: 'Kebersihan', nama: 'Fathia', slogan: '"Bersih itu Iman"', icon: '🧹' }
+    ];
+
+    // DATA TIM KEAMANAN
+    const keamananData = [
+      { nama: 'Sigit', icon: '🛡️' },
+      { nama: 'Affrans', icon: '🛡️' },
+      { nama: 'Anggun', icon: '🛡️' },
+      { nama: 'Keysa', icon: '🛡️' }
+    ];
+
+    // DATA EKSTRAKURIKULER
+    const ekskulData = [
+      {
+        nama: 'PASKIBRA SIXC',
+        motto: '"Pengibar Bendera Masa Depan"',
+        ascii: '╔════════════════════════════════╗\n║   🌟 Azka - Pasukan Inti  ║\n║   ⭐ Azzam - Pasukan Inti       ║\n║   ⭐ Wahyu - Pasukan Inti       ║\n╚════════════════════════════════╝',
+        anggota: [
+          { nama: 'Azka', peran: 'pasukan inti ( pelajar )', icon: '🌟' },
+          { nama: 'Azzam', peran: 'Pasukan Inti ( pelajar )', icon: '⭐' },
+          { nama: 'Wahyu', peran: 'Pasukan Inti ( pelajar )', icon: '⭐' }
+        ],
+        icon: '🚩'
+      },
+      {
+        nama: 'SILAT SIXC',
+        motto: '"Pendekar Cilik"',
+        ascii: '╔════════════════════════════════╗\n║   ⚡ Sigit - Jagoan Utama       ║\n║   ⚡ Kenzie - Pendekar Muda      ║\n║   ⚡ Nazril - Bela Diri Handal   ║\n╚════════════════════════════════╝',
+        anggota: [
+          { nama: 'Sigit', peran: 'Jagoan Utama ( pelajar )', icon: '⚡' },
+          { nama: 'Kenzie', peran: 'Pendekar Muda ( pelajar )', icon: '⚡' },
+          { nama: 'Nazril', peran: 'Bela Diri Handal ( pelajar )', icon: '⚡' }
+        ],
+        icon: '🥋'
+      },
+      {
+        nama: 'MARAWI SIXC',
+        motto: '"Seni Musik Islami"',
+        ascii: '╔════════════════════════════════╗\n║   🎵 Mandala - Maestro Marawis  ║\n╚════════════════════════════════╝',
+        anggota: [
+          { nama: 'Mandala', peran: 'Maestro Marawis ( pelajar )', icon: '🎵' }
+        ],
+        icon: '🥁'
+      },
+      {
+        nama: 'TARI SIXC',
+        motto: '"Gerak Indah Budaya"',
+        ascii: '╔════════════════════════════════╗\n║   💫 Qiara - Penari        ║\n║   💫 Fathia - Penari      ║\n╚════════════════════════════════╝',
+        anggota: [
+          { nama: 'Qiara', peran: 'Penari ( pelajar )', icon: '💫' },
+          { nama: 'Fathia', peran: 'Penari ( pelajar )', icon: '💫' }
+        ],
+        icon: '💃'
+      }
+    ];
+
+    // DATA KEUNGGULAN
+    const keunggulanData = [
+      { aspek: 'Kekompakan', nilai: '50% lebih siswa aktif berorganisasi' },
+      { aspek: 'Prestasi', nilai: 'Juara kelas, juara ekskul' },
+      { aspek: 'Digital', nilai: 'Website interaktif & live chat' },
+      { aspek: 'Kreativitas', nilai: 'Puisi, cerita, galeri kenangan' },
+      { aspek: 'Karakter', nilai: 'Disiplin, tangguh, berakhlak' }
+    ];
+
+    // DATA MOMEN KENANGAN
+    const momenData = [
+      { icon: '🏊', title: 'STUDY TOUR', lokasi: 'Kolam Renang THB', quote: '"Seru bareng teman-teman!"' },
+      { icon: '🍿', title: 'NONTON BIOSKOP', lokasi: 'KTM Mall', quote: '"Hemat, rame, dan happy!"' },
+      { icon: '🍽️', title: 'MAKAN BERSAMA', lokasi: 'Kenangan dan Canda SixC', quote: '"Kompak sampai akhir"' }
+    ];
+
+    // DATA TESTIMONI
+    const testimoniData = [
+      { text: '"Di SixC, aku belajar jadi pemimpin yang baik!"', author: 'Mandala, Ketua Kelas' },
+      { text: '"Seru banget bisa Paskibra bareng teman-teman"', author: 'Azka, Anggota Paskibra' },
+      { text: '"Bendahara itu asyik, apalagi kalau ..."', author: 'Qiara, Bendahara' }
+    ];
+
+    // PESAN SEMANGAT COUNTDOWN
+    const semangatMessages = [
+      "Semangat! Masa depan cerah menanti! ✨",
+      "Belajar hari ini, sukses esok hari! 📚",
+      "Jangan menyerah, kejarlah mimpimu! 🚀",
+      "Setiap usaha pasti membuahkan hasil! 💪",
+      "Kamu bisa! Percaya pada dirimu sendiri! ⭐",
+      "Pendidikan adalah kunci masa depan! 🔑",
+      "Rajin pangkal pandai, hemat pangkal kaya! 💡",
+      "Bersama kita bisa meraih cita-cita! 🤝",
+      "Jadilah versi terbaik dari dirimu! 🌟",
+      "Masa depan milik mereka yang percaya! 🙏"
+    ];
+
+    // 20 SOAL QUIZ
+    const quizQuestions = [
+      { soal: 'Apa ibukota Indonesia?', options: ['Jakarta', 'Bandung', 'Surabaya', 'Medan'], jawaban: 0 },
+      { soal: 'Siapa presiden pertama Indonesia?', options: ['Soeharto', 'Soekarno', 'Habibie', 'Megawati'], jawaban: 1 },
+      { soal: 'Berapa hasil 8 x 7?', options: ['48', '56', '64', '72'], jawaban: 1 },
+      { soal: 'Apa nama wali kelas 6C?', options: ['Bu Astika', 'Bu Dewi', 'Pak Budi', 'Bu Siti'], jawaban: 0 },
+      { soal: 'Apa ibukota Jawa Barat?', options: ['Bandung', 'Bogor', 'Bekasi', 'Depok'], jawaban: 0 },
+      { soal: 'Siapa penemu lampu?', options: ['Einstein', 'Newton', 'Edison', 'Galileo'], jawaban: 2 },
+      { soal: 'Berapa jumlah provinsi di Indonesia?', options: ['34', '35', '36', '37'], jawaban: 0 },
+      { soal: 'Apa nama gunung tertinggi di Jawa?', options: ['Semeru', 'Merapi', 'Slamet', 'Lawu'], jawaban: 0 },
+      { soal: 'Apa ibukota Jepang?', options: ['Osaka', 'Tokyo', 'Kyoto', 'Nagoya'], jawaban: 1 },
+      { soal: 'Siapa penulis Proklamasi?', options: ['Soekarno', 'Hatta', 'Ahmad Soebardjo', 'Sayuti Melik'], jawaban: 2 },
+      { soal: 'Berapa hasil 12 x 12?', options: ['124', '144', '154', '164'], jawaban: 1 },
+      { soal: 'Apa nama danau terbesar di Indonesia?', options: ['Toba', 'Singkarak', 'Maninjau', 'Kerinci'], jawaban: 0 },
+      { soal: 'Apa ibukota Malaysia?', options: ['Kuala Lumpur', 'Putrajaya', 'Johor', 'Penang'], jawaban: 0 },
+      { soal: 'Siapa pahlawan dari Surabaya?', options: ['Diponegoro', 'Sutomo', 'Sudirman', 'Hasanuddin'], jawaban: 1 },
+      { soal: 'Berapa hasil 15 + 25?', options: ['30', '35', '40', '45'], jawaban: 2 },
+      { soal: 'Apa nama benua terbesar?', options: ['Afrika', 'Asia', 'Amerika', 'Eropa'], jawaban: 1 },
+      { soal: 'Apa ibukota Inggris?', options: ['Manchester', 'Liverpool', 'London', 'Birmingham'], jawaban: 2 },
+      { soal: 'Siapa penemu telepon?', options: ['Bell', 'Edison', 'Tesla', 'Marconi'], jawaban: 0 },
+      { soal: 'Berapa hasil 100 : 4?', options: ['20', '25', '30', '35'], jawaban: 1 },
+      { soal: 'Apa nama samudra terluas?', options: ['Atlantik', 'Pasifik', 'Hindia', 'Arktik'], jawaban: 1 }
+    ];
+
+    // ============================================
+    // 4. LOADING PROGRESS
+    // ============================================
+    let progress = 0;
+    const progressInterval = setInterval(() => {
+      progress += 2;
+      document.getElementById('progress-fill').style.width = progress + '%';
+      document.getElementById('loading-status').innerText = 
+        progress < 30 ? 'Menyiapkan Galaxy...' :
+        progress < 60 ? 'Memuat Bintang...' :
+        progress < 90 ? 'Membuat Nebula...' : 'Hampir Selesai...';
+      
+      if (progress >= 100) {
+        clearInterval(progressInterval);
+        setTimeout(() => {
+          document.getElementById('loading-screen').classList.add('fade-out');
+          setTimeout(() => {
+            document.getElementById('loading-screen').style.display = 'none';
+          }, 1000);
+        }, 500);
+      }
+    }, 40);
+
+    // ============================================
+    // 5. ENTER CLASS
+    // ============================================
+    document.getElementById('enter-class').addEventListener('click', () => {
+      const nama = document.getElementById('visitor-nama').value.trim();
+      if (!nama) {
+        alert('Nama harus diisi dulu bro!');
+        return;
+      }
+
+      // Validasi nama tidak boleh asal-asalan
+      if (nama.length < 3 || /^[^a-zA-Z]+$/.test(nama) || /^(haha|hehe|huhu|test|asdf|qwerty|abc|xxx)$/i.test(nama)) {
+        alert('Nama tidak valid! Masukkan nama yang benar.');
+        alert('masukin nama lengkap anda dengan benar!!');
+        return;
+      }
+
+      const lowerName = nama.toLowerCase();
+      isAzkaUser = azkaVariants.some(v => lowerName.includes(v));
+
+      // Cek apakah nama sudah pernah daftar
+      const existingVisitor = visitors.find(v => 
+        v.nama && v.nama.toLowerCase() === nama.toLowerCase()
+      );
+
+      if (existingVisitor) {
+        // Gunakan data lama
+        chatUser = existingVisitor.nama;
+        currentUser = existingVisitor;
+        alert(`Selamat datang kembali ${existingVisitor.nama}! Data lama digunakan.`);
+      } else {
+        // Data baru
+        const newVisitor = {
+          nama: nama,
+          umur: document.getElementById('visitor-umur').value,
+          tglLahir: document.getElementById('visitor-tgl-lahir').value,
+          kota: document.getElementById('visitor-kota').value,
+          sekolah: document.getElementById('visitor-sekolah').value,
+          hobi: document.getElementById('visitor-hobi').value,
+          cita: document.getElementById('visitor-cita').value,
+          pesan: document.getElementById('visitor-pesan').value,
+          waktu: new Date().toISOString()
+        };
+        visitors.push(newVisitor);
+        localStorage.setItem('visitors', JSON.stringify(visitors));
+        chatUser = nama;
+        currentUser = newVisitor;
+      }
+
+      // Tampilkan main website
+      document.getElementById('visitor-page').style.display = 'none';
+      document.getElementById('main-website').style.display = 'block';
+
+      // Azka special access
+      if (isAzkaUser) {
+        document.getElementById('azka-panel').style.display = 'block';
+        document.getElementById('greeting').innerHTML = '<i class="fas fa-crown" style="color:var(--azka);"></i> Welcome Azka! Mode Admin Aktif';
+        if (announcementAuthors.includes(chatUser.toUpperCase())) {
+          document.getElementById('announcement-form').style.display = 'block';
+        }
+      } else {
+        document.getElementById('greeting').innerHTML = '<i class="fas fa-hand-wave"></i> Hello ' + chatUser + '!';
+        if (announcementAuthors.includes(chatUser.toUpperCase())) {
+          document.getElementById('announcement-form').style.display = 'block';
+        }
+      }
+
+      // Render semua fitur
+      renderOrganisasi();
+      renderKeamanan();
+      renderEkskul();
+      renderKeunggulan();
+      renderMomen();
+      renderTestimoni();
+      renderStudents();
+      renderRapor();
+      renderNilaiEditor();
+      renderPengunjung();
+      renderAnnouncements();
+      renderMemories();
+      initTypewriter();
+      initDate();
+      initAbsensi();
+      initCountdown();
+      initQuiz();
+      initRPS();
+      initAzkaPanel();
+    });
+
+    // ============================================
+    // 6. RENDER FUNCTIONS
+    // ============================================
+    function renderOrganisasi() {
+      const container = document.getElementById('organisasi-container');
+      container.innerHTML = organisasiData.map(org => `
+        <div class="org-card">
+          <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+            <span style="font-size: 2rem;">${org.icon}</span>
+            <h3>${org.jabatan}</h3>
+          </div>
+          <div class="nama">${org.nama}</div>
+          <div class="slogan">${org.slogan}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderKeamanan() {
+      const container = document.getElementById('keamanan-container');
+      container.innerHTML = keamananData.map(k => `
+        <div class="security-card">
+          <i class="fas fa-shield-alt"></i>
+          <div class="nama">${k.nama}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderEkskul() {
+      const container = document.getElementById('ekskul-container');
+      container.innerHTML = ekskulData.map(ekskul => `
+        <div class="ekskul-card">
+          <div class="ekskul-header">
+            <i class="fas fa-${ekskul.icon === '🚩' ? 'flag' : ekskul.icon === '🥋' ? 'fist-raised' : ekskul.icon === '🥁' ? 'drum' : 'music'}"></i>
+            <h3>${ekskul.nama}</h3>
+          </div>
+          <div class="ekskul-motto">${ekskul.motto}</div>
+          <pre class="ekskul-ascii">${ekskul.ascii}</pre>
+          ${ekskul.anggota.map(a => `
+            <div class="ekskul-member">
+              <i class="fas fa-user"></i>
+              <span><strong>${a.nama}</strong> - ${a.peran}</span>
+            </div>
+          `).join('')}
+        </div>
+      `).join('');
+    }
+
+    function renderKeunggulan() {
+      const container = document.getElementById('keunggulan-container');
+      container.innerHTML = keunggulanData.map(k => `
+        <div class="unggulan-item">
+          <div class="aspek">${k.aspek}</div>
+          <div class="nilai">${k.nilai}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderMomen() {
+      const container = document.getElementById('momen-container');
+      container.innerHTML = momenData.map(m => `
+        <div class="momen-card">
+          <div class="momen-icon">${m.icon}</div>
+          <div class="momen-title">${m.title}</div>
+          <div class="momen-lokasi">${m.lokasi}</div>
+          <div class="momen-quote">${m.quote}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderTestimoni() {
+      const container = document.getElementById('testimoni-container');
+      container.innerHTML = testimoniData.map(t => `
+        <div class="testimoni-card">
+          <div class="testimoni-text">${t.text}</div>
+          <div class="testimoni-author">— ${t.author}</div>
+        </div>
+      `).join('');
+    }
+
+    function renderStudents() {
+      const grid = document.getElementById('student-grid');
+      if (!grid) return;
+      grid.innerHTML = students.map(s => {
+        const isAzka = s.includes('AZKA');
+        return `<div class="student-card ${isAzka ? 'azka-highlight' : ''}">
+          <div style="width:45px;height:45px;background:linear-gradient(135deg,var(--primary),var(--primary-dark));border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 0.5rem;">
+            ${s.split(' ').map(n => n[0]).join('').substring(0,2)}
+          </div>
+          <h4>${s}</h4>
+        </div>`;
+      }).join('');
+    }
+
+    function renderRapor() {
+      const tbody = document.getElementById('rapor-body');
+      const searchTerm = document.getElementById('cari-rapor')?.value.toLowerCase() || '';
+      
+      const filteredStudents = students.filter(s => 
+        s.toLowerCase().includes(searchTerm)
+      );
+
+      tbody.innerHTML = filteredStudents.map((s, i) => {
+        const n = nilaiSiswa[s] || {};
+        const uh = n.uh || '-';
+        const as = n.as || '-';
+        const ts = n.ts || '-';
+        const as_akhir = n.as_akhir || '-';
+        const to1 = n.to1 || '-';
+        const to2 = n.to2 || '-';
+        const gb = n.gb || '-';
+        
+        let rata = '-';
+        if (uh !== '-' && as !== '-' && ts !== '-' && as_akhir !== '-' && to1 !== '-' && to2 !== '-' && gb !== '-') {
+          rata = Math.round((uh + as + ts + as_akhir + to1 + to2 + gb) / 7);
+        }
+
+        const canEdit = isAzkaUser || chatUser.toUpperCase() === s;
+
+        return `<tr>
+          <td>${i+1}</td>
+          <td style="text-align:left;">${s}</td>
+          <td class="${canEdit ? 'editable' : ''}" onclick="${canEdit ? `editNilai('${s}', 'uh')` : ''}">${uh}</td>
+          <td class="${canEdit ? 'editable' : ''}" onclick="${canEdit ? `editNilai('${s}', 'as')` : ''}">${as}</td>
+          <td class="${canEdit ? 'editable' : ''}" onclick="${canEdit ? `editNilai('${s}', 'ts')` : ''}">${ts}</td>
+          <td class="${canEdit ? 'editable' : ''}" onclick="${canEdit ? `editNilai('${s}', 'as_akhir')` : ''}">${as_akhir}</td>
+          <td class="${canEdit ? 'editable' : ''}" onclick="${canEdit ? `editNilai('${s}', 'to1')` : ''}">${to1}</td>
+          <td class="${canEdit ? 'editable' : ''}" onclick="${canEdit ? `editNilai('${s}', 'to2')` : ''}">${to2}</td>
+          <td class="${canEdit ? 'editable' : ''}" onclick="${canEdit ? `editNilai('${s}', 'gb')` : ''}">${gb}</td>
+          <td><strong>${rata}</strong></td>
+        </tr>`;
+      }).join('');
+
+      document.getElementById('cari-rapor')?.addEventListener('input', renderRapor);
+    }
+
+    window.editNilai = (siswa, jenis) => {
+      if (!isAzkaUser && chatUser.toUpperCase() !== siswa) {
+        alert('Anda tidak berhak mengedit nilai ini!');
+        return;
+      }
+
+      const nilaiSekarang = nilaiSiswa[siswa]?.[jenis] || '';
+      const namaJenis = {
+        uh: 'Ulangan Harian',
+        as: 'Awal Semester',
+        ts: 'Tengah Semester',
+        as_akhir: 'Akhir Semester',
+        to1: 'TRY OUT TKA 1',
+        to2: 'TRY OUT TKA 2',
+        gb: 'Gladi Bersih TKA'
+      }[jenis];
+
+      const nilaiBaru = prompt(`Masukkan nilai ${namaJenis} untuk ${siswa}:`, nilaiSekarang);
+      
+      if (nilaiBaru !== null) {
+        if (nilaiBaru === '' || isNaN(nilaiBaru) || nilaiBaru < 0 || nilaiBaru > 100) {
+          alert('Nilai harus antara 0-100!');
+          return;
+        }
+
+        if (!nilaiSiswa[siswa]) nilaiSiswa[siswa] = {};
+        nilaiSiswa[siswa][jenis] = parseInt(nilaiBaru);
+        localStorage.setItem('nilai_siswa', JSON.stringify(nilaiSiswa));
+        renderRapor();
+        renderNilaiEditor();
+      }
+    };
+
+    function renderNilaiEditor() {
+      const container = document.getElementById('nilai-editor-container');
+      const searchTerm = document.getElementById('cari-nilai')?.value.toLowerCase() || '';
+      
+      const foundStudent = students.find(s => 
+        s.toLowerCase().includes(searchTerm)
+      );
+
+      if (!foundStudent) {
+        container.innerHTML = '<p style="text-align:center;">Cari nama siswa untuk mengisi nilai</p>';
+        return;
+      }
+
+      const n = nilaiSiswa[foundStudent] || {};
+      const canEdit = isAzkaUser || chatUser.toUpperCase() === foundStudent;
+
+      container.innerHTML = `
+        <div class="nilai-editor">
+          <h3 style="color:var(--azka); margin-bottom:1rem;">${foundStudent}</h3>
+          ${canEdit ? `
+            <div style="display:grid; gap:1rem;">
+              <div><label>Ulangan Harian:</label> <input type="number" id="edit-uh" class="nilai-input" value="${n.uh || ''}" min="0" max="100" style="width:100%;"></div>
+              <div><label>Awal Semester:</label> <input type="number" id="edit-as" class="nilai-input" value="${n.as || ''}" min="0" max="100" style="width:100%;"></div>
+              <div><label>Tengah Semester:</label> <input type="number" id="edit-ts" class="nilai-input" value="${n.ts || ''}" min="0" max="100" style="width:100%;"></div>
+              <div><label>Akhir Semester:</label> <input type="number" id="edit-as-akhir" class="nilai-input" value="${n.as_akhir || ''}" min="0" max="100" style="width:100%;"></div>
+              <div><label>TO TKA 1:</label> <input type="number" id="edit-to1" class="nilai-input" value="${n.to1 || ''}" min="0" max="100" style="width:100%;"></div>
+              <div><label>TO TKA 2:</label> <input type="number" id="edit-to2" class="nilai-input" value="${n.to2 || ''}" min="0" max="100" style="width:100%;"></div>
+              <div><label>Gladi Bersih:</label> <input type="number" id="edit-gb" class="nilai-input" value="${n.gb || ''}" min="0" max="100" style="width:100%;"></div>
+              <button class="btn-primary" onclick="simpanNilai('${foundStudent}')">Simpan Nilai</button>
+            </div>
+          ` : `
+            <p>Anda tidak berhak mengedit nilai ini.</p>
+            <div>UH: ${n.uh || '-'}</div>
+            <div>AS: ${n.as || '-'}</div>
+            <div>TS: ${n.ts || '-'}</div>
+            <div>AS Akhir: ${n.as_akhir || '-'}</div>
+            <div>TO 1: ${n.to1 || '-'}</div>
+            <div>TO 2: ${n.to2 || '-'}</div>
+            <div>GB: ${n.gb || '-'}</div>
+          `}
+        </div>
+      `;
+
+      document.getElementById('cari-nilai')?.addEventListener('input', renderNilaiEditor);
+    }
+
+    window.simpanNilai = (siswa) => {
+      const uh = document.getElementById('edit-uh')?.value;
+      const as = document.getElementById('edit-as')?.value;
+      const ts = document.getElementById('edit-ts')?.value;
+      const as_akhir = document.getElementById('edit-as-akhir')?.value;
+      const to1 = document.getElementById('edit-to1')?.value;
+      const to2 = document.getElementById('edit-to2')?.value;
+      const gb = document.getElementById('edit-gb')?.value;
+
+      if (!nilaiSiswa[siswa]) nilaiSiswa[siswa] = {};
+      
+      if (uh !== '') nilaiSiswa[siswa].uh = parseInt(uh);
+      if (as !== '') nilaiSiswa[siswa].as = parseInt(as);
+      if (ts !== '') nilaiSiswa[siswa].ts = parseInt(ts);
+      if (as_akhir !== '') nilaiSiswa[siswa].as_akhir = parseInt(as_akhir);
+      if (to1 !== '') nilaiSiswa[siswa].to1 = parseInt(to1);
+      if (to2 !== '') nilaiSiswa[siswa].to2 = parseInt(to2);
+      if (gb !== '') nilaiSiswa[siswa].gb = parseInt(gb);
+
+      localStorage.setItem('nilai_siswa', JSON.stringify(nilaiSiswa));
+      renderRapor();
+      renderNilaiEditor();
+      alert('Nilai berhasil disimpan!');
+    };
+
+    function renderPengunjung() {
+      const grid = document.getElementById('pengunjung-grid');
+      if (!grid) return;
+      grid.innerHTML = visitors.slice(-6).reverse().map(v => `
+        <div class="student-card">
+          <h4>${v.nama || 'Anonim'}</h4>
+          <p>Umur: ${v.umur || '-'}</p>
+          <p>Asal: ${v.kota || '-'}</p>
+          <p>Sekolah: ${v.sekolah || '-'}</p>
+          <p>Hobi: ${v.hobi || '-'}</p>
+          <p>Cita-cita: ${v.cita || '-'}</p>
+          <p style="font-size:0.7rem;">${new Date(v.waktu).toLocaleDateString()}</p>
+        </div>
+      `).join('');
+    }
+
+    function renderAnnouncements() {
+      const board = document.getElementById('announcement-board');
+      if (!board) return;
+      board.innerHTML = announcements.slice().reverse().map(a => `
+        <div class="announcement-item" style="background:rgba(255,255,255,0.05); border-radius:12px; padding:1rem; margin-bottom:1rem; border-left:4px solid var(--primary);">
+          <div style="display:flex; justify-content:space-between; color:var(--text-dim); font-size:0.9rem; margin-bottom:0.5rem;">
+            <span style="color:var(--azka); font-weight:600;">${a.author}</span>
+            <span>${new Date(a.time).toLocaleString()}</span>
+          </div>
+          <div>${a.text}</div>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('announcement-submit')?.addEventListener('click', () => {
+      const text = document.getElementById('announcement-text').value.trim();
+      if (text) {
+        announcements.push({
+          author: chatUser,
+          text: text,
+          time: Date.now()
+        });
+        localStorage.setItem('announcements', JSON.stringify(announcements));
+        renderAnnouncements();
+        document.getElementById('announcement-text').value = '';
+      }
+    });
+
+    function renderMemories() {
+      const grid = document.getElementById('memory-grid');
+      if (!grid) return;
+      grid.innerHTML = memories.slice().reverse().map(m => `
+        <div class="memory-item" onclick="openFullImage('${m.data}')">
+          <img src="${m.data}" alt="memory">
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('memory-upload')?.addEventListener('change', (e) => {
+      const files = Array.from(e.target.files);
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          memories.push({
+            type: 'image',
+            data: e.target.result,
+            time: Date.now()
+          });
+          localStorage.setItem('memories', JSON.stringify(memories));
+          renderMemories();
+        };
+        reader.readAsDataURL(file);
+      });
+    });
+
+    window.openFullImage = (src) => {
+      const modal = document.createElement('div');
+      modal.style.cssText = `
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.9);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 10001;
+        cursor: pointer;
+      `;
+      modal.innerHTML = `<img src="${src}" style="max-width:90%; max-height:90%;">`;
+      modal.onclick = () => modal.remove();
+      document.body.appendChild(modal);
+    };
+
+    // ============================================
+    // 7. TYPEWRITER
+    // ============================================
+    function initTypewriter() {
+      const el = document.getElementById('typewriter');
+      if (!el) return;
+      const texts = [
+        "Selamat datang di Class SixC!",
+        "30 Siswa, 1 Keluarga",
+        "SDN Lagoa 01 Jakarta",
+        "Countdown: 02 Juni 2026",
+        "Rajin Pangkal Pandai!"
+      ];
+      if (isAzkaUser) texts.push("Mode Admin Aktif - Azka");
+      
+      let i = 0;
+      setInterval(() => {
+        el.innerHTML = texts[i] + ' <span class="cursor">|</span>';
+        i = (i + 1) % texts.length;
+      }, 3000);
+    }
+
+    // ============================================
+    // 8. DATE
+    // ============================================
+    function initDate() {
+      const el = document.getElementById('tanggal-absensi');
+      if (el) {
+        el.textContent = new Date().toLocaleDateString('id-ID', { 
+          weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
+        });
+      }
+    }
+
+    // ============================================
+    // 9. ABSENSI
+    // ============================================
+    function initAbsensi() {
+      const list = document.getElementById('absensi-list');
+      const isGuru = isAzkaUser;
+      const dateKey = new Date().toDateString();
+      let absensiData = JSON.parse(localStorage.getItem(`absensi_${dateKey}`) || '{}');
+      
+      if (Object.keys(absensiData).length === 0) {
+        students.forEach(s => absensiData[s] = 'hadir');
+        localStorage.setItem(`absensi_${dateKey}`, JSON.stringify(absensiData));
+      }
+
+      function render() {
+        let hadir=0, sakit=0, izin=0, alpha=0;
+        list.innerHTML = students.map(s => {
+          const status = absensiData[s] || 'hadir';
+          if (status === 'hadir') hadir++;
+          else if (status === 'sakit') sakit++;
+          else if (status === 'izin') izin++;
+          else alpha++;
+          return `<div class="absensi-item" style="display:flex; justify-content:space-between; padding:0.8rem; border-bottom:1px solid var(--border-glass);">
+            <span>${s}</span>
+            <select onchange="updateAbsen('${s}',this.value)" ${isGuru ? '' : 'disabled'} style="padding:0.4rem 0.8rem; background:rgba(0,0,0,0.3); border:1px solid var(--border-glass); border-radius:8px; color:white;">
+              <option value="hadir" ${status==='hadir'?'selected':''}>Hadir</option>
+              <option value="sakit" ${status==='sakit'?'selected':''}>Sakit</option>
+              <option value="izin" ${status==='izin'?'selected':''}>Izin</option>
+              <option value="alpha" ${status==='alpha'?'selected':''}>Alpha</option>
+            </select>
+          </div>`;
+        }).join('');
+        document.getElementById('stat-hadir').textContent = hadir;
+        document.getElementById('stat-sakit').textContent = sakit;
+        document.getElementById('stat-izin').textContent = izin;
+        document.getElementById('stat-alpha').textContent = alpha;
+      }
+      render();
+
+      window.updateAbsen = (student, value) => {
+        absensiData[student] = value;
+        localStorage.setItem(`absensi_${dateKey}`, JSON.stringify(absensiData));
+        render();
+      };
+
+      document.getElementById('kirim-absensi-wa').addEventListener('click', () => {
+        const hadir = document.getElementById('stat-hadir').textContent;
+        const sakit = document.getElementById('stat-sakit').textContent;
+        const izin = document.getElementById('stat-izin').textContent;
+        const alpha = document.getElementById('stat-alpha').textContent;
+        
+        // Dapatkan daftar siswa yang tidak hadir
+        const sakitList = [];
+        const izinList = [];
+        const alphaList = [];
+
+        students.forEach(s => {
+          const status = absensiData[s];
+          if (status === 'sakit') sakitList.push(s);
+          else if (status === 'izin') izinList.push(s);
+          else if (status === 'alpha') alphaList.push(s);
+        });
+
+        let pesan = `📋 *LAPORAN ABSENSI KELAS 6C*\n`;
+        pesan += `📅 Tanggal: ${document.getElementById('tanggal-absensi').textContent}\n\n`;
+        pesan += `✅ Hadir: ${hadir}\n`;
+        pesan += `🤒 Sakit: ${sakit}\n`;
+        pesan += `📝 Izin: ${izin}\n`;
+        pesan += `❌ Alpha: ${alpha}\n\n`;
+        
+        if (sakitList.length > 0) {
+          pesan += `𝗡𝗔𝗠𝗔 𝗬𝗔𝗡𝗚 𝗦𝗔𝗞𝗜𝗧:\n`;
+          sakitList.forEach(s => pesan += `- ${s} (SAKIT)\n`);
+          pesan += '\n';
+        }
+        
+        if (izinList.length > 0) {
+          pesan += `𝗡𝗔𝗠𝗔 𝗬𝗔𝗡𝗚 𝗜𝗭𝗜𝗡:\n`;
+          izinList.forEach(s => pesan += `- ${s} (IZIN)\n`);
+          pesan += '\n';
+        }
+        
+        if (alphaList.length > 0) {
+          pesan += `𝗡𝗔𝗠𝗔 𝗬𝗔𝗡𝗚 𝗔𝗟𝗣𝗛𝗔:\n`;
+          alphaList.forEach(s => pesan += `- ${s} (ALPHA)\n`);
+          pesan += '\n';
+        }
+        
+        pesan += `_Dikirim dari Class SixC Digital System_`;
+        
+        window.open(`https://api.whatsapp.com/send?phone=6285711667742&text=${encodeURIComponent(pesan)}`);
+      });
+    }
+
+    // ============================================
+    // 10. COUNTDOWN (02 JUNI 2026)
+    // ============================================
+    function initCountdown() {
+      const target = new Date('2026-06-02T00:00:00');
+      let messageIndex = 0;
+
+      function update() {
+        const now = new Date();
+        const diff = target - now;
+        
+        if (diff <= 0) {
+          document.getElementById('countdown-bulan').textContent = '00';
+          document.getElementById('countdown-hari').textContent = '00';
+          document.getElementById('countdown-jam').textContent = '00';
+          document.getElementById('countdown-menit').textContent = '00';
+          document.getElementById('countdown-detik').textContent = '00';
+          return;
+        }
+
+        const bulan = Math.floor(diff / (1000 * 60 * 60 * 24 * 30));
+        const hari = Math.floor(diff / (1000 * 60 * 60 * 24)) % 30;
+        const jam = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        const menit = Math.floor((diff / (1000 * 60)) % 60);
+        const detik = Math.floor((diff / 1000) % 60);
+        
+        document.getElementById('countdown-bulan').textContent = bulan.toString().padStart(2,'0');
+        document.getElementById('countdown-hari').textContent = hari.toString().padStart(2,'0');
+        document.getElementById('countdown-jam').textContent = jam.toString().padStart(2,'0');
+        document.getElementById('countdown-menit').textContent = menit.toString().padStart(2,'0');
+        document.getElementById('countdown-detik').textContent = detik.toString().padStart(2,'0');
+
+        // Typewriter untuk pesan semangat
+        const typewriter = document.getElementById('typewriter-countdown');
+        if (typewriter) {
+          typewriter.textContent = semangatMessages[messageIndex];
+          messageIndex = (messageIndex + 1) % semangatMessages.length;
+        }
+      }
+
+      update();
+      setInterval(update, 1000);
+      // Ganti pesan setiap 5 detik
+      setInterval(() => {
+        const typewriter = document.getElementById('typewriter-countdown');
+        if (typewriter) {
+          typewriter.textContent = semangatMessages[messageIndex];
+          messageIndex = (messageIndex + 1) % semangatMessages.length;
+        }
+      }, 5000);
+    }
+
+    // ============================================
+    // 11. QUIZ (20 SOAL)
+    // ============================================
+    let quizIndex = 0, quizScore = 0;
+    function initQuiz() {
+      loadQuiz();
+      document.getElementById('quiz-next')?.addEventListener('click', () => {
+        quizIndex = (quizIndex + 1) % quizQuestions.length;
+        loadQuiz();
+      });
+    }
+
+    function loadQuiz() {
+      const q = quizQuestions[quizIndex];
+      document.getElementById('quiz-soal').textContent = q.soal;
+      document.getElementById('quiz-options').innerHTML = q.options.map((opt, i) => 
+        `<div class="quiz-option" onclick="pilihJawaban(${i})" style="background:rgba(255,255,255,0.05); padding:1rem; border-radius:12px; cursor:pointer; text-align:center;">${opt}</div>`
+      ).join('');
+      document.getElementById('quiz-score').textContent = quizScore;
+    }
+
+    window.pilihJawaban = (i) => {
+      if (i === quizQuestions[quizIndex].jawaban) {
+        quizScore += 10;
+        alert('✅ Benar!');
+      } else {
+        alert('❌ Salah! Jawaban: ' + quizQuestions[quizIndex].options[quizQuestions[quizIndex].jawaban]);
+      }
+      document.getElementById('quiz-score').textContent = quizScore;
+    };
+
+    // ============================================
+    // 12. RPS (AI lebih pintar)
+    // ============================================
+    function initRPS() {
+      let player = 0, comp = 0;
+      let lastPlayerMove = null;
+      let playerPattern = [];
+
+      document.querySelectorAll('.rps-choice').forEach(c => {
+        c.addEventListener('click', () => {
+          const p = c.dataset.choice;
+          const choices = ['batu', 'gunting', 'kertas'];
+          
+          // AI memprediksi berdasarkan pola pemain
+          let com;
+          if (playerPattern.length > 3) {
+            // Deteksi pola
+            const lastThree = playerPattern.slice(-3);
+            if (lastThree.every(m => m === lastThree[0])) {
+              // Pemain selalu pilih sama, AI pilih yang menang
+              if (lastThree[0] === 'batu') com = 'kertas';
+              else if (lastThree[0] === 'gunting') com = 'batu';
+              else com = 'gunting';
+            } else {
+              // Random dengan probabilitas
+              const rand = Math.random();
+              if (rand < 0.4) com = 'batu';
+              else if (rand < 0.7) com = 'gunting';
+              else com = 'kertas';
+            }
+          } else {
+            // Random biasa
+            com = choices[Math.floor(Math.random() * 3)];
+          }
+
+          playerPattern.push(p);
+          if (playerPattern.length > 10) playerPattern.shift();
+
+          const emoji = { batu:'✊', gunting:'✌️', kertas:'✋' };
+          let result = '';
+          
+          if (p === com) result = 'Seri!';
+          else if (
+            (p === 'batu' && com === 'gunting') ||
+            (p === 'gunting' && com === 'kertas') ||
+            (p === 'kertas' && com === 'batu')
+          ) {
+            result = 'Kamu Menang! 🎉';
+            player++;
+          } else {
+            result = 'Komputer Menang! 💻';
+            comp++;
+          }
+
+          document.getElementById('rps-result').innerHTML = 
+            `Kamu: ${emoji[p]} | Komputer: ${emoji[com]}<br>${result}`;
+          document.getElementById('rps-player').textContent = player;
+          document.getElementById('rps-komputer').textContent = comp;
+        });
+      });
+
+      document.getElementById('rps-reset')?.addEventListener('click', () => {
+        player = 0; comp = 0;
+        playerPattern = [];
+        document.getElementById('rps-player').textContent = '0';
+        document.getElementById('rps-komputer').textContent = '0';
+        document.getElementById('rps-result').innerHTML = 'Klik untuk mulai';
+      });
+    }
+
+    // ============================================
+    // 13. AZKA ADMIN PANEL
+    // ============================================
+    function initAzkaPanel() {
+      if (!isAzkaUser) return;
+
+      const select = document.getElementById('azka-fitur-select');
+      const textarea = document.getElementById('azka-textarea');
+
+      select.addEventListener('change', () => {
+        const val = select.value;
+        if (val === 'organisasi') {
+          textarea.value = JSON.stringify(organisasiData, null, 2);
+        } else if (val === 'ekskul') {
+          textarea.value = JSON.stringify(ekskulData, null, 2);
+        } else if (val === 'keamanan') {
+          textarea.value = JSON.stringify(keamananData, null, 2);
+        } else if (val === 'momen') {
+          textarea.value = JSON.stringify(momenData, null, 2);
+        } else if (val === 'testimoni') {
+          textarea.value = JSON.stringify(testimoniData, null, 2);
+        } else if (val === 'semangat') {
+          textarea.value = JSON.stringify(semangatMessages, null, 2);
+        }
+      });
+
+      document.getElementById('azka-update').addEventListener('click', () => {
+        try {
+          const val = select.value;
+          const newData = JSON.parse(textarea.value);
+          
+          if (val === 'organisasi') {
+            Object.assign(organisasiData, newData);
+            renderOrganisasi();
+          } else if (val === 'ekskul') {
+            Object.assign(ekskulData, newData);
+            renderEkskul();
+          } else if (val === 'keamanan') {
+            Object.assign(keamananData, newData);
+            renderKeamanan();
+          } else if (val === 'momen') {
+            Object.assign(momenData, newData);
+            renderMomen();
+          } else if (val === 'testimoni') {
+            Object.assign(testimoniData, newData);
+            renderTestimoni();
+          } else if (val === 'semangat') {
+            Object.assign(semangatMessages, newData);
+          }
+          
+          alert('✅ Data berhasil diupdate!');
+        } catch (e) {
+          alert('❌ Format JSON tidak valid!');
+        }
+      });
+
+      document.getElementById('azka-add').addEventListener('click', () => {
+        alert('➕ Tambah data (implementasi manual)');
+      });
+
+      document.getElementById('azka-delete').addEventListener('click', () => {
+        if (confirm('Hapus data terpilih?')) {
+          alert('🗑️ Data dihapus');
+        }
+      });
+
+      select.dispatchEvent(new Event('change'));
+    }
+
+    // ============================================
+    // 14. HAMBURGER & SCROLL
+    // ============================================
+    document.getElementById('hamburger').addEventListener('click', () => {
+      document.getElementById('hamburger').classList.toggle('active');
+      document.getElementById('sidebar').classList.toggle('open');
+      document.getElementById('overlay').classList.toggle('active');
+    });
+
+    document.getElementById('overlay').addEventListener('click', () => {
+      document.getElementById('hamburger').classList.remove('active');
+      document.getElementById('sidebar').classList.remove('open');
+      document.getElementById('overlay').classList.remove('active');
+    });
+
+    window.addEventListener('scroll', () => {
+      const btn = document.getElementById('scroll-top');
+      if (btn) {
+        btn.classList.toggle('visible', window.scrollY > 500);
+      }
+    });
+
+    document.getElementById('scroll-top')?.addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // ============================================
+    // 15. START
+    // ============================================
+    initGalaxy();
+    initLoadingScreen();
+  </script>
+</body>
+</html>
